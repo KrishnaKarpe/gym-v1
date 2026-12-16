@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Login - LifeFit{% endblock %}
+{% block content %}
+<section class="login-card">
+  <div class="login-mark">LF</div>
+  <h1>LifeFit Gym Manager</h1>
+  <p>Administrator sign in</p>
+  <form method="post" autocomplete="off">
+    <label>Username
+      <input name="username" autocomplete="username" required autofocus>
+    </label>
+    <label>Password
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+</section>
+{% endblock %}

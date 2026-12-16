@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Import preview - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Preview only - no changes saved</p><h1>Attendance import preview</h1></div></div>
+<form method="post" action="{{ url_for('attendance_import_save',preview_id=preview_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Status</th><th>Member ID / selection</th><th>Date / time</th><th>Name in row</th><th>Exclude</th></tr></thead><tbody>
+{% for row in preview %}
+<tr><td>{{ row.index+1 }}</td><td><span class="badge {{ row.status }}">{{ row.status|title }}</span><small>{{ row.message }}</small></td>
+<td>{% if row.status=='invalid' or row.status=='ambiguous' %}<select name="member_{{ row.index }}"><option value="">Select member</option>{% for m in members %}<option value="{{ m.member_id }}">{{ m.full_name }} ({{ m.member_id }})</option>{% endfor %}</select>{% else %}{{ row.member_id or '-' }}{% endif %}</td>
+<td>{{ row.raw.attendance_date if row.raw is mapping and row.raw.attendance_date else default_date }}<small>{{ row.raw.check_in_time if row.raw is mapping else '' }}</small></td>
+<td>{{ row.raw.name if row.raw is mapping else '-' }}</td>
+<td><label class="check"><input type="checkbox" name="exclude_{{ row.index }}" value="1"> Exclude</label></td></tr>
+{% endfor %}
+</tbody></table></div>
+<div class="form-actions"><button class="primary" type="submit">Confirm and import selected rows</button><a class="button secondary" href="{{ url_for('attendance_import') }}">Cancel</a></div>
+</form>
+{% endblock %}

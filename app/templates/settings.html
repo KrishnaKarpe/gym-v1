@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Settings - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Configuration</p><h1>Settings</h1></div></div>
+<section class="settings-grid">
+<article class="form-card"><h2>Club types</h2>
+{% for c in clubs %}<form class="inline-setting" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="club"><input type="hidden" name="item_id" value="{{ c.club_type_id }}"><input name="name" value="{{ c.name }}"><input type="hidden" name="action" value="rename"><button>Rename</button></form><form class="inline-setting" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="club"><input type="hidden" name="item_id" value="{{ c.club_type_id }}"><input type="hidden" name="name" value="{{ c.name }}"><input type="hidden" name="action" value="toggle"><button class="{{ 'danger-text' if c.is_active=='true' else '' }}">{{ 'Deactivate' if c.is_active=='true' else 'Activate' }}</button></form>{% endfor %}
+<form method="post" class="inline-setting"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="club"><input name="name" placeholder="New club type" required><button>Add</button></form>
+</article>
+<article class="form-card"><h2>Tags</h2>
+{% for t in tags %}<form class="inline-setting" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="tag"><input type="hidden" name="item_id" value="{{ t.tag_id }}"><input name="name" value="{{ t.name }}"><input type="hidden" name="action" value="rename"><button>Rename</button></form><form class="inline-setting" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="tag"><input type="hidden" name="item_id" value="{{ t.tag_id }}"><input type="hidden" name="name" value="{{ t.name }}"><input type="hidden" name="action" value="toggle"><button>{{ 'Deactivate' if t.is_active=='true' else 'Activate' }}</button></form>{% endfor %}
+<form method="post" class="inline-setting"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="tag"><input name="name" placeholder="New tag" required><button>Add</button></form>
+</article>
+</section>
+<section class="form-card"><h2>Backup and restore</h2><p>{{ backup_count }} backup(s) in the configured backup folder.</p>
+<form method="post" action="{{ url_for('backup_create') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="primary">Create and download backup</button></form>
+<hr><form method="post" action="{{ url_for('backup_restore') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Backup ZIP file<input type="file" name="backup" accept=".zip" required></label><label>Confirmation - type YES<input name="confirmed" required></label><button class="danger" type="submit" onclick="return confirm('Restore will replace current CSV data. Continue?')">Restore backup</button></form></section>
+{% endblock %}

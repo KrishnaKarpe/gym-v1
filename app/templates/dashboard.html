@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Members Dashboard - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Gym overview</p><h1>Members Dashboard</h1></div>
+  <a class="button" href="{{ url_for('member_new') }}">+ Add member</a>
+</div>
+<section class="summary-grid">
+  <article><span>Total members</span><strong>{{ summaries.total }}</strong></article>
+  <article><span>Active</span><strong>{{ summaries.active }}</strong></article>
+  <article><span>Inactive</span><strong>{{ summaries.inactive }}</strong></article>
+  <article><span>Current memberships</span><strong>{{ summaries.current }}</strong></article>
+  <article><span>Expiring soon</span><strong>{{ summaries.expiring }}</strong></article>
+  <article><span>Expired</span><strong>{{ summaries.expired }}</strong></article>
+  <article><span>Attendance today</span><strong>{{ summaries.attendance_today }}</strong></article>
+  <article><span>Payments this month</span><strong>{{ currency }} {{ summaries.payments_month }}</strong></article>
+</section>
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ args.get('q','') }}" placeholder="Search name, phone, or ID">
+  <select name="status"><option value="">Any member status</option><option value="active" {% if args.get('status')=='active' %}selected{% endif %}>Active</option><option value="inactive" {% if args.get('status')=='inactive' %}selected{% endif %}>Inactive</option></select>
+  <select name="club"><option value="">Any club type</option>{% for c in clubs %}<option value="{{ c.club_type_id }}" {% if args.get('club')==c.club_type_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <select name="tag"><option value="">Any tag</option>{% for t in tags %}<option value="{{ t.name }}" {% if args.get('tag')==t.name %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <select name="membership"><option value="">Any membership</option><option value="current" {% if args.get('membership')=='current' %}selected{% endif %}>Current</option><option value="expiring" {% if args.get('membership')=='expiring' %}selected{% endif %}>Expiring soon</option><option value="expired" {% if args.get('membership')=='expired' %}selected{% endif %}>Expired</option><option value="none" {% if args.get('membership')=='none' %}selected{% endif %}>No membership</option><option value="future" {% if args.get('membership')=='future' %}selected{% endif %}>Future</option></select>
+  <button type="submit">Filter</button>
+  <a class="button secondary" href="{{ url_for('dashboard') }}">Reset</a>
+  <label class="check"><input type="checkbox" name="archived" value="1" {% if args.get('archived')=='1' %}checked{% endif %}> Archived only</label>
+</form>
+<div class="table-wrap">
+<table>
+  <thead><tr><th><a href="?sort=id&dir={{ 'desc' if args.get('dir')!='desc' else 'asc' }}">Member ID</a></th><th>Name</th><th>Phone</th><th>Status</th><th>Club / tags</th><th>Membership</th><th>Expiry</th><th>Recent payment</th><th>Last attendance</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for m in members %}
+  <tr>
+    <td><a href="{{ url_for('member_profile',member_id=m.member_id) }}">{{ m.member_id }}</a></td>
+    <td><strong>{{ m.full_name }}</strong></td><td>{{ m.phone or '-' }}</td>
+    <td><span class="badge {{ m.member_status }}">{{ m.member_status|title }}</span></td>
+    <td>{{ m.club_name }}{% if m.tag_names %}<small>{{ m.tag_names|join(', ') }}</small>{% endif %}</td>
+    <td><span class="badge membership {{ m.membership.status|lower|replace(' ','-') }}">{{ m.membership.status }}</span>{% if m.membership.days is not none and m.membership.status in ['Current','Expiring soon','Expired'] %}<small>{{ m.membership.days }} days</small>{% endif %}</td>
+    <td>{{ m.membership.expiry or '-' }}</td>
+    <td>{% if m.recent_payment %}{{ m.recent_payment.payment_date }}<small>{{ currency }} {{ m.recent_payment.amount }}</small>{% else %}-{% endif %}</td>
+    <td>{% if m.recent_attendance %}{{ m.recent_attendance.attendance_date }}{% else %}-{% endif %}</td>
+    <td class="actions">
+      <a href="{{ url_for('member_profile',member_id=m.member_id) }}">View</a>
+      <a href="{{ url_for('member_edit',member_id=m.member_id) }}">Edit</a>
+      <a href="{{ url_for('payment_new',member_id=m.member_id) }}">Pay</a>
+      {% if m.is_archived=='true' %}
+      <form method="post" action="{{ url_for('member_action',member_id=m.member_id,action='unarchive') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Unarchive</button></form>
+      {% else %}
+      <form method="post" action="{{ url_for('member_action',member_id=m.member_id,action='archive') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger-text" onclick="return confirm('Archive this member?')">Archive</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="10" class="empty">No members match these filters.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if total_pages>1 %}<div class="pagination">{% for p in range(1,total_pages+1) %}<a class="{{ 'active' if p==page }}" href="?page={{ p }}">{{ p }}</a>{% endfor %}</div>{% endif %}
+{% endblock %}

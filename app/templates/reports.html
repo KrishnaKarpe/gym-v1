@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Reports - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CSV exports</p><h1>Reports</h1></div></div>
+<section class="report-grid">
+<article class="form-card"><h2>Payments</h2><form method="get" action="{{ url_for('export_payments') }}"><label>Start <input type="date" name="start"></label><label>End <input type="date" name="end"></label><button class="primary" type="submit">Download CSV</button></form></article>
+<article class="form-card"><h2>Attendance</h2><form method="get" action="{{ url_for('export_attendance') }}"><label>Start <input type="date" name="start"></label><label>End <input type="date" name="end"></label><button class="primary" type="submit">Download CSV</button></form></article>
+<article class="form-card"><h2>Members</h2><p>Exports the current non-archived member list.</p><a class="button" href="{{ url_for('export_members') }}">Download CSV</a></article>
+</section>
+{% endblock %}

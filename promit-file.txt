@@ -1,0 +1,673 @@
+
+
+# Build a Local Gym Management Application
+
+Act as a senior Python full-stack developer. Generate a complete, working local web application in this workspace—not just a design or sample snippets.
+
+Build it incrementally, creating the actual project files. Prioritize reliability, straightforward maintenance, and a clean interface over unnecessary complexity.
+
+## 1. Project purpose
+
+Create a gym management application named **LifeFit Gym Manager**.
+
+This is a **local-only, single-administrator application**. It must run on the owner’s computer and be accessed through a browser.
+
+Requirements:
+
+- Python and Flask backend.
+- Server-rendered HTML using Jinja templates.
+- Responsive CSS and minimal vanilla JavaScript.
+- CSV files as the only persistent data store.
+- No SQL database, cloud services, Docker requirement, or external APIs.
+- No CDN assets, external fonts, or internet-dependent frontend resources.
+- Bind to `127.0.0.1` by default.
+- Disable Flask debug mode by default.
+- Assume one running application process.
+
+Do not substitute SQLite or another database.
+
+## 2. Required project files
+
+Include:
+
+- `requirements.txt`.
+- `.env`.
+- `.env.example`.
+- `.gitignore`.
+- `README.md`.
+- Application configuration module.
+- Application entry point.
+- Organized routes, services, templates, and static assets.
+- CSV storage initialization.
+- Backup and restore functionality.
+- Automated tests.
+
+Organize the code so business logic is not embedded directly in route handlers.
+
+Exclude `.env`, real data, backups, logs, and virtual environments from Git.
+
+## 3. Administrator login
+
+There is one administrator account:
+
+- Username: `lifefitgym`
+- Password: `Kris123`
+
+### Mandatory credential-storage requirement
+
+Store **both credentials in Base64-encoded form in `.env` only**:
+
+- `ADMIN_USERNAME_B64`
+- `ADMIN_PASSWORD_B64`
+
+At login:
+
+1. Load these values through the configuration module.
+2. Decode them from Base64.
+3. Compare them with the submitted credentials using a timing-safe comparison.
+4. Establish an authenticated session if both match.
+
+Do not replace this requested approach with password hashing.
+
+Base64 is not encryption. Explain this limitation briefly in the README, but retain Base64-only credential storage as requested.
+
+Do not hardcode credentials in application source, HTML, JavaScript, logs, or CSV files.
+
+The generated `.env` must contain the correctly encoded credentials. The `.env.example` must contain placeholders rather than the real credentials.
+
+Additional authentication requirements:
+
+- Use a randomly generated session secret stored in `.env`.
+- Require login for all management routes, exports, backups, and restore actions.
+- Provide logout.
+- Implement a configurable inactivity timeout, defaulting to 30 minutes.
+- Use generic login failure messages.
+- Implement a simple temporary login lockout after repeated failures.
+- Protect state-changing forms and fetch requests against CSRF.
+- Enable HttpOnly and SameSite session cookie settings appropriate for local HTTP use.
+- Never log submitted passwords.
+
+## 4. Configuration
+
+Use `python-dotenv` to load `.env`.
+
+Support settings for:
+
+- Base64 username and password.
+- Session secret.
+- Data directory.
+- Backup directory.
+- Expiry warning days, default `5`.
+- Session inactivity timeout.
+- Application timezone.
+- Currency display label.
+- Local host and port.
+- Debug mode, default disabled.
+
+Validate configuration at startup and show actionable errors for missing or malformed values.
+
+Use the configured timezone consistently when determining today’s date and recording timestamps.
+
+## 5. Meaning of active and inactive
+
+Member status is **manually controlled**:
+
+- **Active:** regular gym member.
+- **Inactive:** occasional visitor, owner’s friend, or another person who visits irregularly.
+
+This status must **not** change automatically when membership expires.
+
+Inactive members:
+
+- Can have attendance recorded.
+- Can have payments and memberships.
+- Must remain searchable and visible.
+- Must retain their complete history.
+
+Keep these concepts separate:
+
+1. **Member status:** active or inactive, manually selected.
+2. **Membership status:** calculated from membership coverage dates.
+
+Do not use “inactive” to mean expired or deleted.
+
+Use a separate archival flag if a member needs to be removed from normal lists.
+
+## 6. CSV storage model
+
+Use UTF-8 CSV files with header rows.
+
+Suggested files:
+
+### `members.csv`
+
+Fields:
+
+- `member_id`
+- `full_name`
+- `phone`
+- `join_date`
+- `member_status`
+- `club_type_id`
+- `notes`
+- `is_archived`
+- `created_at`
+- `updated_at`
+
+### `payments.csv`
+
+Fields:
+
+- `payment_id`
+- `member_id`
+- `payment_date`
+- `amount`
+- `payment_method`
+- `transaction_reference`
+- `notes`
+- `is_void`
+- `void_reason`
+- `created_at`
+
+### `memberships.csv`
+
+Fields:
+
+- `membership_id`
+- `member_id`
+- `payment_id`
+- `start_date`
+- `expiry_date`
+- `is_void`
+- `created_at`
+
+### `attendance.csv`
+
+Fields:
+
+- `attendance_id`
+- `member_id`
+- `attendance_date`
+- `check_in_time`
+- `notes`
+- `source`
+- `import_batch_id`
+- `created_at`
+
+### Additional files
+
+- `club_types.csv`
+- `tags.csv`
+- `member_tags.csv`
+- `import_history.csv`
+- `audit_log.csv`
+
+Define appropriate schemas for these files.
+
+### Storage rules
+
+- Use stable, generated IDs, never CSV row numbers.
+- Store dates as `YYYY-MM-DD`.
+- Store timestamps as timezone-aware ISO 8601 values.
+- Use `Decimal` for monetary calculations, never floating-point arithmetic.
+- Preserve phone numbers as text.
+- Safely handle commas, quotes, Unicode, and multiline notes.
+- Initialize missing storage files with headers.
+- Validate existing file headers and report corruption rather than silently resetting data.
+- Calculate derived statuses in the application instead of persisting stale status values.
+
+## 7. Safe CSV writes
+
+Build one reusable storage service.
+
+It must:
+
+- Use a shared application-wide file lock for writes.
+- Read the latest data after acquiring the lock.
+- Validate changes before committing.
+- Write to temporary files in the same directory.
+- Replace destination files atomically where supported.
+- Back up affected data before changes.
+- Preserve existing files if a write fails.
+- Prevent duplicate IDs and duplicate attendance records.
+
+A payment submission changes both payments and memberships. Handle these as one coordinated operation.
+
+Use a recoverable transaction marker or equivalent simple recovery mechanism for multi-file changes. Do not claim that separate atomic file replacements constitute a fully atomic multi-file transaction.
+
+If an interrupted operation cannot be recovered safely, stop further writes and display an actionable recovery message.
+
+## 8. Dashboard after login
+
+Immediately after login, display the **Members Dashboard**.
+
+### Summary cards
+
+- Total non-archived members.
+- Manually active members.
+- Manually inactive members.
+- Current memberships.
+- Memberships expiring within 5 days.
+- Expired memberships.
+- Attendance today.
+- Payments received this month, excluding void payments.
+
+Calculate attendance and payment summaries from their own records, not from manual active/inactive status.
+
+### Members table
+
+Columns:
+
+- Member ID.
+- Full name.
+- Phone.
+- Active/inactive status.
+- Club type.
+- Tags.
+- Membership status.
+- Current or most relevant membership start date.
+- Expiry date.
+- Days remaining.
+- Most recent non-void payment date and amount.
+- Last attendance date.
+- Actions.
+
+Actions:
+
+- View profile.
+- Edit member.
+- Record payment/renewal.
+- Record attendance.
+- Set active/inactive.
+- Archive/unarchive.
+
+Provide:
+
+- Search by name, phone, and member ID.
+- Pagination.
+- Sorting.
+- Clear filter reset.
+- Clear empty states.
+- Colored status badges.
+
+### Filters
+
+- All non-archived members.
+- Active.
+- Inactive.
+- Elite or another club type.
+- Tag.
+- Current membership.
+- Expiring within the configured warning period.
+- Expiring today.
+- Expired.
+- No membership.
+- Future membership / not started.
+- Expiry date range.
+- No attendance in the last 7, 15, or 30 days.
+- Archived members.
+
+Filters should work together where meaningful.
+
+## 9. Membership calculation rules
+
+A membership is valid through its expiry date.
+
+For an individual non-void membership period:
+
+- Not started: today is before the start date.
+- Current: start date ≤ today ≤ expiry date.
+- Expired: today is after expiry date.
+- Expiring soon: current and days remaining is between `0` and the configured warning days, inclusive.
+
+For dashboard summaries, distinguish current-but-not-expiring from expiring soon if presenting mutually exclusive counts.
+
+When a member has multiple membership periods:
+
+1. Prefer a period covering today.
+2. Otherwise, use the nearest future period if one exists.
+3. Otherwise, use the most recently expired period.
+4. If no non-void period exists, show “No membership.”
+
+An upcoming renewal must not hide a membership that is currently valid.
+
+If an existing current period is immediately extended by a future renewal with no gap, calculate the effective continuous coverage end date for expiry warnings. Do not show a false expiry warning when the member already has uninterrupted renewed coverage.
+
+Document these rules in the README.
+
+## 10. Member management
+
+Implement:
+
+- Add member.
+- Edit member.
+- View member profile.
+- Manually change active/inactive status.
+- Archive and unarchive.
+
+Require a full name. Keep phone optional.
+
+Warn about a possible duplicate name/phone, but do not reject legitimate members merely because they share a name or phone.
+
+Each profile must show:
+
+- Member details.
+- Club type and tags.
+- Manual status.
+- Calculated membership status.
+- Payment history.
+- Membership history.
+- Attendance history.
+- Relevant audit history.
+
+Do not permanently delete members with historical records.
+
+## 11. Club types and tags
+
+Club type and tags are separate concepts:
+
+- A member has one main club type.
+- A member can have multiple tags.
+
+Provide initial club types:
+
+- Elite.
+- Standard.
+
+Allow the administrator to create, rename, and deactivate club types and tags through Settings.
+
+Deactivation must not break historical or existing assignments.
+
+Optional starter tags can include:
+
+- Personal Training.
+- Morning Batch.
+- Evening Batch.
+- Student.
+
+## 12. Payment and renewal form
+
+The administrator selects a member and enters:
+
+- Payment date.
+- Amount.
+- Membership start date.
+- Membership expiry date.
+- Payment method.
+- Optional transaction reference.
+- Optional notes.
+
+Payment methods:
+
+- Cash.
+- UPI.
+- Card.
+- Other.
+
+Requirements:
+
+- Payment date and membership start date are separate fields.
+- Expiry must not precede start date.
+- Amount must be positive and support two decimal places.
+- Allow manual date selection.
+- Preview the submitted details before saving.
+- Prevent accidental duplicate submission.
+- Warn about overlapping membership periods and require explicit confirmation.
+- Preserve historical payments and periods.
+- Do not overwrite an old membership during renewal.
+- Offer a sensible next start date based on existing coverage, while keeping it editable.
+
+Version 1 does not need installment accounting or outstanding balance tracking. Do not invent an amount due.
+
+Provide a confirmation page and a printable payment receipt.
+
+Provide a correction workflow that voids the original payment and linked membership together, records the reason, and optionally creates replacement records. Do not silently delete financial history.
+
+Voiding must update dashboard totals and membership calculations.
+
+## 13. Attendance
+
+Allow:
+
+- Manual attendance entry for a member and date.
+- Daily attendance list.
+- Attendance history by member.
+- Filtering by date and date range.
+- Bulk JSON import.
+
+**Exactly one attendance record per member per date.**
+
+The same uniqueness rule must apply to manual entries and imports.
+
+Allow attendance for active, inactive, and expired members. Show a warning for expired or absent membership, but do not block recording.
+
+Do not automatically change member status or membership status because of attendance.
+
+Reject future attendance dates in version 1.
+
+## 14. Bulk attendance JSON import
+
+The owner will use ChatGPT to extract a JSON array from a photo of a handwritten entry register.
+
+The app itself does not need image recognition.
+
+Support:
+
+- Uploading a `.json` file.
+- Pasting a JSON array.
+- Selecting a default date for the batch.
+
+Each item can contain:
+
+- `member_id`, preferred.
+- `name`, optional matching aid.
+- `attendance_date`, optional when a batch date is provided.
+- `check_in_time`, optional.
+- `notes`, optional.
+
+Include a downloadable sample JSON file and a clear format description.
+
+### Matching rules
+
+- If a member ID is supplied, it must match an existing member.
+- If the supplied ID is unknown, flag it; do not silently fall back to name matching.
+- Without an ID, attempt exact normalized name matching.
+- Normalize case and surrounding/repeated whitespace only.
+- Multiple matching names require manual member selection.
+- Unknown names require manual selection or exclusion.
+- Never silently fuzzy-match names.
+- If an ID and name appear inconsistent, flag the row for review.
+
+### Preview workflow
+
+1. Validate upload size, JSON syntax, and array structure.
+2. Validate each row and its date/time.
+3. Match members.
+4. Detect duplicates within the batch and existing attendance.
+5. Show every row with a status and explanation.
+6. Allow corrections, manual member selection, and exclusion.
+7. Show a final summary.
+8. Save only when the administrator confirms.
+
+Preview must not write attendance records.
+
+Before the final save, revalidate the selected rows against current stored attendance while holding the write lock.
+
+Do not silently partially import rows. The administrator must explicitly resolve or exclude invalid rows before committing.
+
+Repeated imports must not create duplicates.
+
+Record import batch ID, timestamp, accepted count, skipped count, and source filename when applicable.
+
+Store preview state server-side, not inside the session cookie. Expire abandoned previews.
+
+## 15. Reports and exports
+
+Provide:
+
+- Payment report by payment date range.
+- Attendance report by attendance date range.
+- Expired membership report.
+- Expiring soon report.
+- Member export using current filters.
+
+Provide CSV downloads.
+
+Exports intended for spreadsheet use must mitigate CSV formula injection from user-entered text. Preserve original values in internal storage.
+
+Report totals must exclude void payments.
+
+## 16. Backups, restore, and audit log
+
+Implement:
+
+- Automatic backup before mutations.
+- Manual backup download.
+- Configurable backup retention.
+- Restore from an application-generated backup.
+
+Backups must include a consistent snapshot of all data files plus a schema/version manifest.
+
+For restore:
+
+- Require authenticated administrator confirmation.
+- Validate file names, schemas, relationships, and record uniqueness.
+- Prevent archive path traversal.
+- Back up the current data first.
+- Restore as a coordinated operation.
+- Never restore or overwrite `.env` credentials from a data backup.
+
+Audit events should include:
+
+- Member creation and edits.
+- Manual status changes.
+- Archiving/unarchiving.
+- Payments and voids.
+- Membership changes.
+- Attendance creation and imports.
+- Restore operations.
+- Club type and tag changes.
+
+Do not store credentials or session secrets in audit logs.
+
+## 17. Interface requirements
+
+Use a clean, modern, responsive layout with:
+
+- Navigation for Members, Payments, Attendance, Reports, and Settings.
+- Visible logout.
+- Clear success/error messages.
+- Accessible labels and keyboard-friendly controls.
+- Confirmation for destructive or financial actions.
+- Explicit date labels.
+- Helpful validation messages.
+- Empty states and loading/submission feedback.
+- No external frontend dependencies.
+
+Make the UI comfortable on a desktop and usable on a phone.
+
+## 18. Validation and error handling
+
+Validate all inputs server-side.
+
+Handle:
+
+- Missing configuration.
+- Invalid Base64 configuration.
+- Invalid dates.
+- Invalid monetary values.
+- Missing members.
+- Archived member actions.
+- Duplicate attendance.
+- Corrupted CSV headers.
+- Invalid JSON.
+- Oversized uploads.
+- File-lock timeouts.
+- Read-only directories.
+- Interrupted multi-file writes.
+
+Do not expose stack traces in normal operation.
+
+Use ordinary application logging without logging passwords, session secrets, or unnecessary personal data.
+
+## 19. Tests
+
+Use `pytest` with temporary data directories and isolated configuration.
+
+Cover at least:
+
+- Successful and failed login.
+- Authentication required on protected routes.
+- CSRF protection.
+- Base64 configuration validation.
+- Member creation and manual status updates.
+- Inactive members retaining attendance capability.
+- Expiry today versus expiry yesterday.
+- Warning-period boundaries.
+- Current memberships with future renewals.
+- Continuous coverage renewal calculations.
+- Payments and voids.
+- Exact monetary calculations.
+- Attendance uniqueness.
+- JSON validation and ambiguous matching.
+- Repeated import deduplication.
+- Preview making no attendance changes.
+- CSV quoting and Unicode.
+- Safe write failure handling.
+- Recovery of interrupted multi-file operations.
+- Backup validation and restore.
+- Spreadsheet-safe exports.
+
+Use an injectable clock or equivalent approach for deterministic date tests.
+
+## 20. README and delivery
+
+Document:
+
+- Supported Python version.
+- Virtual environment creation.
+- Dependency installation.
+- Starting the app on Windows, macOS, and Linux.
+- Local browser address.
+- `.env` settings.
+- Base64 credential storage and its security limitation.
+- CSV file locations.
+- Backup and restore.
+- Attendance JSON format.
+- Membership status rules.
+- Troubleshooting.
+- Test execution.
+- Limitations of CSV storage and single-process operation.
+- The need to keep data and backup folders private.
+
+Initialize an empty dataset and default club types. Do not create fake real members.
+
+If demo data is provided, make it optional and clearly separate from real data.
+
+### Implementation approach
+
+Proceed in these stages:
+
+1. Project skeleton, configuration, authentication, and storage safety.
+2. Member management and dashboard.
+3. Payments and memberships.
+4. Attendance and JSON import.
+5. Reports, backups, restore, and audit history.
+6. Tests and README.
+
+Do not stop after outlining the stages. Implement them.
+
+If response or context limits prevent finishing everything at once, complete a working stage, state exactly what is finished and remaining, and continue without replacing unfinished features with misleading placeholders.
+
+Run the tests if your environment permits. If you cannot run them, state that explicitly. Do not claim successful execution without actually executing them.
+
+At completion, provide:
+
+- A concise list of created files and features.
+- Exact setup and launch commands.
+- Test results or a clear statement that tests were not run.
+- Any remaining limitations.
+
+**Acceptance criteria:** I can install dependencies, start the application locally, log in with the specified credentials, manage members and their manual statuses, record payments and expiry dates, filter memberships, import one attendance record per member per day through a reviewed JSON workflow, and back up my CSV data.
+
+---

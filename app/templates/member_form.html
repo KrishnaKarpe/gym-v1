@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if member else 'Add' }} member - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Member management</p><h1>{{ 'Edit' if member else 'Add' }} member</h1></div></div>
+<form class="form-card" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="form-grid">
+<label>Full name *<input name="full_name" value="{{ member.full_name if member else '' }}" required></label>
+<label>Phone<input name="phone" value="{{ member.phone if member else '' }}" inputmode="tel"></label>
+<label>Join date<input name="join_date" type="date" value="{{ member.join_date if member else '' }}"></label>
+<label>Manual status<select name="member_status"><option value="active" {% if not member or member.member_status=='active' %}selected{% endif %}>Active</option><option value="inactive" {% if member and member.member_status=='inactive' %}selected{% endif %}>Inactive</option></select></label>
+<label>Club type<select name="club_type_id"><option value="">Unassigned</option>{% for c in clubs if c.is_active=='true' or (member and c.club_type_id==member.club_type_id) %}<option value="{{ c.club_type_id }}" {% if member and member.club_type_id==c.club_type_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+</div>
+<fieldset><legend>Tags</legend><div class="tag-options">{% for t in tags %}<label class="check"><input type="checkbox" name="tag_ids" value="{{ t.tag_id }}" {% if t.tag_id in (selected or []) %}checked{% endif %}> {{ t.name }}</label>{% endfor %}</div></fieldset>
+<label>Notes<textarea name="notes" rows="4">{{ member.notes if member else '' }}</textarea></label>
+<div class="form-actions"><button class="primary" type="submit">Save member</button><a class="button secondary" href="{{ url_for('dashboard') }}">Cancel</a></div>
+</form>
+{% endblock %}

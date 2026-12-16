@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}LifeFit Gym Manager{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if authenticated %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard') }}">
+    <span class="brand-logo" aria-hidden="true">LF</span>
+    <span class="brand-copy">LifeFit<span>Gym Manager</span></span>
+  </a>
+  <nav>
+    <a href="{{ url_for('dashboard') }}">Members</a>
+    <a href="{{ url_for('payment_new') }}">Payments</a>
+    <a href="{{ url_for('attendance') }}">Attendance</a>
+    <a href="{{ url_for('reports') }}">Reports</a>
+    <a href="{{ url_for('settings') }}">Settings</a>
+  </nav>
+  <form action="{{ url_for('logout') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="link-button" type="submit">Logout</button>
+  </form>
+</header>
+{% endif %}
+<main class="{% if authenticated %}container{% else %}login-shell{% endif %}">
+  {% with messages=get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="flash-stack">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

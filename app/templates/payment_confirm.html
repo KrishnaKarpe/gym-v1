@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Confirm payment - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Confirmation required</p><h1>Review payment details</h1></div></div>
+{% if overlap %}<div class="flash warning">This period overlaps an existing membership. Confirm explicitly before saving.</div>{% endif %}
+<section class="form-card">
+<dl class="confirm-list">
+<dt>Member ID</dt><dd>{{ form.member_id }}</dd><dt>Payment date</dt><dd>{{ form.payment_date }}</dd><dt>Amount</dt><dd>{{ currency }} {{ form.amount }}</dd><dt>Membership period</dt><dd>{{ form.start_date }} to {{ form.expiry_date }}</dd><dt>Method</dt><dd>{{ form.payment_method }}</dd><dt>Reference</dt><dd>{{ form.transaction_reference or '-' }}</dd><dt>Notes</dt><dd>{{ form.notes or '-' }}</dd>
+</dl>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="confirmed" value="1">
+{% for key,value in form.items() if key not in ['csrf_token','confirmed'] %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+<div class="form-actions"><button class="primary" type="submit">Confirm and save</button><a class="button secondary" href="{{ url_for('payment_new',member_id=form.member_id) }}">Edit</a></div>
+</form>
+</section>
+{% endblock %}

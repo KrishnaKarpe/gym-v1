@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ member.full_name }} - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Member profile</p><h1>{{ member.full_name }}</h1><span class="badge {{ member.member_status }}">{{ member.member_status|title }}</span></div><a class="button" href="{{ url_for('member_edit',member_id=member.member_id) }}">Edit member</a></div>
+<section class="profile-grid">
+<article class="form-card"><h2>Details</h2><dl><dt>Member ID</dt><dd>{{ member.member_id }}</dd><dt>Phone</dt><dd>{{ member.phone or '-' }}</dd><dt>Joined</dt><dd>{{ member.join_date }}</dd><dt>Club type</dt><dd>{{ member.club_name }}</dd><dt>Tags</dt><dd>{{ member.tag_names|join(', ') or '-' }}</dd><dt>Notes</dt><dd>{{ member.notes or '-' }}</dd></dl></article>
+<article class="form-card"><h2>Membership</h2><span class="badge membership {{ member.membership.status|lower|replace(' ','-') }}">{{ member.membership.status }}</span><dl><dt>Start</dt><dd>{{ member.membership.start or '-' }}</dd><dt>Expiry</dt><dd>{{ member.membership.expiry or '-' }}</dd></dl><a class="button" href="{{ url_for('payment_new',member_id=member.member_id) }}">Record payment / renewal</a></article>
+</section>
+<section class="form-card">
+<h2>Payment history</h2>
+<div class="table-wrap"><table><thead><tr><th>Payment</th><th>Date</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>{% for p in payments %}<tr><td><a href="{{ url_for('payment_receipt',payment_id=p.payment_id) }}">{{ p.payment_id }}</a></td><td>{{ p.payment_date }}</td><td>{{ currency }} {{ p.amount }}</td><td>{{ p.payment_method }}</td><td>{% if p.is_void=='true' %}<span class="badge expired">Void</span>{% if p.void_reason %}<small>{{ p.void_reason }}</small>{% endif %}{% else %}<span class="badge current">Valid</span>{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="empty">No payments.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="form-card"><h2>Membership history</h2><div class="table-wrap"><table><thead><tr><th>Period</th><th>Expiry</th><th>Status</th></tr></thead><tbody>{% for m in memberships %}<tr><td>{{ m.start_date }}</td><td>{{ m.expiry_date }}</td><td>{% if m.is_void=='true' %}Void{% else %}Valid{% endif %}</td></tr>{% else %}<tr><td colspan="3" class="empty">No memberships.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="form-card"><h2>Attendance history</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Check-in</th><th>Notes</th></tr></thead><tbody>{% for a in attendance|sort(attribute='attendance_date',reverse=true) %}<tr><td>{{ a.attendance_date }}</td><td>{{ a.check_in_time or '-' }}</td><td>{{ a.notes or '-' }}</td></tr>{% else %}<tr><td colspan="3" class="empty">No attendance records.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="form-card"><h2>Audit history</h2><ul class="timeline">{% for a in audits|sort(attribute='created_at',reverse=true) %}<li><strong>{{ a.event_type|replace('_',' ')|title }}</strong><small>{{ a.created_at }}</small><p>{{ a.details }}</p></li>{% else %}<li>No audit events.</li>{% endfor %}</ul></section>
+{% endblock %}

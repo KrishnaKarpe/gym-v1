@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Attendance - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Daily tracking</p><h1>Attendance</h1></div><a class="button" href="{{ url_for('attendance_import') }}">Import JSON</a></div>
+<section class="form-card">
+<h2>Record attendance</h2>
+<form method="post" class="form-grid">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>Member<select name="member_id" required><option value="">Select member</option>{% for m in members %}<option value="{{ m.member_id }}">{{ m.full_name }} ({{ m.member_status }})</option>{% endfor %}</select></label>
+<label>Date<input name="attendance_date" type="date" max="{{ today }}" value="{{ today }}" required></label>
+<label>Check-in time<input name="check_in_time" type="time"></label>
+<label>Notes<input name="notes"></label>
+<div class="form-actions"><button class="primary" type="submit">Record</button></div>
+</form>
+</section>
+<form class="filters" method="get"><label>Date <input type="date" name="date" value="{{ request.args.get('date','') }}"></label><button type="submit">Filter</button><a class="button secondary" href="{{ url_for('attendance') }}">Reset</a></form>
+<section class="form-card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Member</th><th>Check-in</th><th>Source</th><th>Notes</th></tr></thead><tbody>{% for a in attendance %}<tr><td>{{ a.attendance_date }}</td><td><a href="{{ url_for('member_profile',member_id=a.member_id) }}">{{ names.get(a.member_id,a.member_id) }}</a></td><td>{{ a.check_in_time or '-' }}</td><td>{{ a.source }}</td><td>{{ a.notes or '-' }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No attendance records.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

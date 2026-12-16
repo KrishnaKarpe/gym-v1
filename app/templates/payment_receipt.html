@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Payment receipt - LifeFit{% endblock %}
+{% block content %}
+<article class="receipt form-card" id="receipt">
+<h1>LifeFit Gym Manager</h1><p>Payment receipt</p>
+<dl><dt>Receipt / Payment ID</dt><dd>{{ payment.payment_id }}</dd><dt>Member</dt><dd>{{ member.full_name if member else payment.member_id }}</dd><dt>Member ID</dt><dd>{{ payment.member_id }}</dd><dt>Payment date</dt><dd>{{ payment.payment_date }}</dd><dt>Amount</dt><dd>{{ currency }} {{ payment.amount }}</dd><dt>Payment method</dt><dd>{{ payment.payment_method }}</dd><dt>Membership</dt><dd>{{ period.start_date if period else '-' }} to {{ period.expiry_date if period else '-' }}</dd><dt>Reference</dt><dd>{{ payment.transaction_reference or '-' }}</dd></dl>
+</article>
+<div class="form-actions"><button class="button" onclick="window.print()">Print receipt</button><a class="button secondary" href="{{ url_for('member_profile',member_id=payment.member_id) }}">View member</a></div>
+{% endblock %}

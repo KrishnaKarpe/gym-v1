@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Import attendance - LifeFit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Attendance import</p><h1>Review JSON attendance</h1></div><a class="button secondary" href="{{ url_for('attendance_sample') }}">Download sample JSON</a></div>
+<section class="form-card">
+<p>Upload a <strong>.json</strong> array or paste JSON. Maximum size: 2 MB. A member ID is preferred. Names are matched only by exact normalized case and whitespace.</p>
+<pre>[{"member_id":"MEM-123","attendance_date":"2026-12-16","check_in_time":"08:30","notes":"Morning batch"},{"name":"Jane Doe","attendance_date":"2026-12-16"}]</pre>
+<form method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="form-grid"><label>Default date (used when a row has no date)<input name="default_date" type="date"></label><label>JSON file (.json)<input name="json_file" type="file" accept=".json,application/json"></label></div>
+<label>Or paste JSON<textarea name="json_text" rows="12" placeholder='[{"member_id":"MEM-123","attendance_date":"2026-12-16"}]'></textarea></label>
+<div class="form-actions"><button class="primary" type="submit">Validate and preview</button><a class="button secondary" href="{{ url_for('attendance') }}">Cancel</a></div>
+</form>
+</section>
+{% endblock %}
